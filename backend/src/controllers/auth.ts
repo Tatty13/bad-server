@@ -3,7 +3,10 @@ import { NextFunction, Request, Response } from 'express'
 import { constants } from 'http2'
 import jwt, { JwtPayload } from 'jsonwebtoken'
 import { Error as MongooseError } from 'mongoose'
-import { CSRF_TOKEN_COOKIE, REFRESH_TOKEN } from '../config'
+import {
+    CSRF_COOKIE_NAME,
+    REFRESH_TOKEN,
+} from '../config'
 import BadRequestError from '../errors/bad-request-error'
 import ConflictError from '../errors/conflict-error'
 import NotFoundError from '../errors/not-found-error'
@@ -11,24 +14,27 @@ import UnauthorizedError from '../errors/unauthorized-error'
 import User from '../models/user'
 import { createCsrfToken } from '../middlewares/csrf'
 
+const setCsrfCookies = (res: Response, csrfToken: string) => {
+    const options = {
+        ...REFRESH_TOKEN.cookie.options,
+        httpOnly: false,
+    }
+    res.cookie(CSRF_COOKIE_NAME, csrfToken, options)
+}
+
 const setAuthCookies = (res: Response, refreshToken: string) => {
     res.cookie(
         REFRESH_TOKEN.cookie.name,
         refreshToken,
         REFRESH_TOKEN.cookie.options
     )
-    res.cookie(CSRF_TOKEN_COOKIE, createCsrfToken(), {
-        ...REFRESH_TOKEN.cookie.options,
-        httpOnly: false,
-    })
+    setCsrfCookies(res, createCsrfToken())
 }
 
 export const issueCsrfToken = (_req: Request, res: Response) => {
-    res.cookie(CSRF_TOKEN_COOKIE, createCsrfToken(), {
-        ...REFRESH_TOKEN.cookie.options,
-        httpOnly: false,
-    })
-    return res.json({ success: true })
+    const csrfToken = createCsrfToken()
+    setCsrfCookies(res, csrfToken)
+    return res.json({ success: true, csrfToken })
 }
 
 // POST /auth/login
@@ -140,7 +146,7 @@ const logout = async (req: Request, res: Response, next: NextFunction) => {
             maxAge: -1,
         }
         res.cookie(REFRESH_TOKEN.cookie.name, '', expireCookieOptions)
-        res.cookie(CSRF_TOKEN_COOKIE, '', {
+        res.cookie(CSRF_COOKIE_NAME, '', {
             ...expireCookieOptions,
             httpOnly: false,
         })

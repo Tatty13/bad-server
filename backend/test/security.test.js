@@ -1,20 +1,23 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const { test } = require('node:test')
-const csrf = require('../dist/middlewares/csrf')
-const { resolveStaticFilePath } = require('../dist/middlewares/serverStatic')
-const parsePagination = require('../dist/utils/pagination').default
 
 process.env.AUTH_ACCESS_TOKEN_SECRET =
     'test-access-token-secret-32-characters-minimum'
 process.env.AUTH_REFRESH_TOKEN_SECRET =
     'test-refresh-token-secret-32-characters-minimum'
 
+const csrf = require('../dist/middlewares/csrf')
+const { resolveStaticFilePath } = require('../dist/middlewares/serverStatic')
+const parsePagination = require('../dist/utils/pagination').default
+
+const { issueCsrfToken } = require('../dist/controllers/auth')
+
 function runCsrfMiddleware(cookieToken, headerToken) {
     return new Promise((resolve) => {
         csrf.default(
             {
-                cookies: { csrfToken: cookieToken },
+                cookies: { _csrf: cookieToken },
                 header: () => headerToken,
             },
             {},
@@ -35,6 +38,32 @@ test('CSRF middleware rejects a missing or mismatched token', async () => {
 
     assert.equal((await runCsrfMiddleware(token, undefined)).statusCode, 403)
     assert.equal((await runCsrfMiddleware(token, 'invalid')).statusCode, 403)
+})
+
+test('CSRF middleware accepts the _csrf cookie', async () => {
+    const token = csrf.createCsrfToken()
+
+    assert.equal(await runCsrfMiddleware(token, token), undefined)
+})
+
+test('CSRF endpoint returns a token and sets the _csrf cookie', () => {
+    const cookies = new Map()
+    const response = {
+        cookie(name, value) {
+            cookies.set(name, value)
+            return this
+        },
+        json(body) {
+            return body
+        },
+    }
+
+    const result = issueCsrfToken({}, response)
+
+    assert.equal(result.success, true)
+    assert.equal(typeof result.csrfToken, 'string')
+    assert.equal(cookies.get('_csrf'), result.csrfToken)
+    assert.equal(cookies.has('csrfToken'), false)
 })
 
 test('static file resolution confines requests to the public directory', () => {

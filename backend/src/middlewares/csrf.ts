@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 import { NextFunction, Request, Response } from 'express'
-import { CSRF_TOKEN_COOKIE, REFRESH_TOKEN } from '../config'
+import { CSRF_COOKIE_NAME, REFRESH_TOKEN } from '../config'
 import ForbiddenError from '../errors/forbidden-error'
 
 export const createCsrfToken = () => {
@@ -29,25 +29,21 @@ const isValidCsrfToken = (token: string) => {
     )
 }
 
-const csrfProtection = (
-    req: Request,
-    _res: Response,
-    next: NextFunction
-) => {
-    const cookieToken = req.cookies[CSRF_TOKEN_COOKIE]
+const csrfProtection = (req: Request, _res: Response, next: NextFunction) => {
     const headerToken = req.header('X-CSRF-Token')
+    const cookieToken = req.cookies[CSRF_COOKIE_NAME]
 
     if (
-        typeof cookieToken !== 'string' ||
         typeof headerToken !== 'string' ||
-        !isValidCsrfToken(cookieToken) ||
-        !isValidCsrfToken(headerToken)
+        typeof cookieToken !== 'string' ||
+        !isValidCsrfToken(headerToken) ||
+        !isValidCsrfToken(cookieToken)
     ) {
         return next(new ForbiddenError('Недействительный CSRF-токен'))
     }
 
-    const cookieBuffer = Buffer.from(cookieToken)
     const headerBuffer = Buffer.from(headerToken)
+    const cookieBuffer = Buffer.from(cookieToken)
     if (
         cookieBuffer.length !== headerBuffer.length ||
         !crypto.timingSafeEqual(cookieBuffer, headerBuffer)

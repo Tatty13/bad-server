@@ -70,13 +70,13 @@ class Api {
             method: 'POST',
             credentials: 'include',
             headers: {
-                'X-CSRF-Token': getCookie('csrfToken') ?? '',
+                'X-CSRF-Token': getCookie('_csrf') ?? '',
             },
         })
     }
 
     protected ensureCsrfToken = () => {
-        return this.request<ServerResponse<unknown>>('/auth/csrf', {
+        return this.request<ServerResponse<unknown>>('/auth/csrf-token', {
             method: 'GET',
             credentials: 'include',
         })
@@ -243,7 +243,7 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
             body: JSON.stringify(data),
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRF-Token': getCookie('csrfToken') ?? '',
+                'X-CSRF-Token': getCookie('_csrf') ?? '',
             },
             credentials: 'include',
         })
@@ -256,7 +256,7 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
             body: JSON.stringify(data),
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRF-Token': getCookie('csrfToken') ?? '',
+                'X-CSRF-Token': getCookie('_csrf') ?? '',
             },
             credentials: 'include',
         })
@@ -310,7 +310,7 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
             method: 'POST',
             credentials: 'include',
             headers: {
-                'X-CSRF-Token': getCookie('csrfToken') ?? '',
+                'X-CSRF-Token': getCookie('_csrf') ?? '',
             },
         })
     }
