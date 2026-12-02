@@ -1,16 +1,18 @@
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import svgr from "vite-plugin-svgr";
-import tsconfigPaths from 'vite-tsconfig-paths';
 
-// https://vitejs.dev/config/
+const rootDir = fileURLToPath(new URL('.', import.meta.url));
+
 export default defineConfig({
-  plugins: [ svgr(), react(), tsconfigPaths({root: __dirname})],
+  plugins: [svgr(), react()],
   resolve: {
+    tsconfigPaths: true,
     alias: {
-      $fonts: resolve('./src/vendor/fonts'),
-      $assets: resolve('./src/assets'),
+      $fonts: resolve(rootDir, './src/vendor/fonts'),
+      $assets: resolve(rootDir, './src/assets'),
     }
   },
   build: {
@@ -19,9 +21,10 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
+        loadPaths: [resolve(rootDir, './src')],
         additionalData: `
-          @use "./src/scss/variables" as *;
-          @use "./src/scss/mixins";
+          @use "scss/variables" as *;
+          @use "scss/mixins";
         `,
       },
 

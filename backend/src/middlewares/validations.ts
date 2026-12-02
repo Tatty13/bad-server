@@ -35,16 +35,20 @@ export const validateOrderBody = celebrate({
         email: Joi.string().email().required().messages({
             'string.empty': 'Не указан email',
         }),
-        phone: Joi.string().required().pattern(phoneRegExp).messages({
-            'string.empty': 'Не указан телефон',
-        }),
+        phone: Joi.string()
+            .required()
+            .max(30)
+            .pattern(phoneRegExp)
+            .messages({
+                'string.empty': 'Не указан телефон',
+            }),
         address: Joi.string().required().messages({
             'string.empty': 'Не указан адрес',
         }),
         total: Joi.number().required().messages({
             'string.empty': 'Не указана сумма заказа',
         }),
-        comment: Joi.string().optional().allow(''),
+        comment: Joi.string().max(1000).optional().allow(''),
     }),
 })
 
@@ -117,6 +121,16 @@ export const validateUserBody = celebrate({
                 'string.empty': 'Поле "email" должно быть заполнено',
             }),
     }),
+})
+
+export const validateUserUpdateBody = celebrate({
+    body: Joi.object()
+        .keys({
+            name: Joi.string().min(2).max(30),
+            email: Joi.string().email(),
+            phone: Joi.string().max(30),
+        })
+        .min(1),
 })
 
 export const validateAuthentication = celebrate({
