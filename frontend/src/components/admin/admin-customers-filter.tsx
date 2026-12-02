@@ -6,9 +6,11 @@ import {
 } from '../../services/slice/customers'
 import { fetchCustomersWithFilters } from '../../services/slice/customers/thunk'
 import { AppRoute } from '../../utils/constants'
+import { FiltersCustomers } from '../../services/slice/customers/type'
 import Filter from '../filter'
 import styles from './admin.module.scss'
 import { customersFilterFields } from './helpers/customersFilterFields'
+import serializeFilterValue from '../filter/helpers/serialize-filter-value'
 
 export default function AdminFilterCustomers() {
     const navigate = useNavigate()
@@ -18,15 +20,30 @@ export default function AdminFilterCustomers() {
     const filterCustomersOption = useSelector(
         customersSelector.selectFilterOption
     )
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-
-    const handleFilter = (filters: Record<string, any>) => {
-        dispatch(updateFilter({ ...filters }))
+    const handleFilter = (filters: Record<string, unknown>) => {
+        const filterValues: Partial<FiltersCustomers> = {
+            registrationDateFrom: serializeFilterValue(
+                filters.registrationDateFrom
+            ),
+            registrationDateTo: serializeFilterValue(
+                filters.registrationDateTo
+            ),
+            lastOrderDateFrom: serializeFilterValue(filters.lastOrderDateFrom),
+            lastOrderDateTo: serializeFilterValue(filters.lastOrderDateTo),
+            totalAmountFrom:
+                Number(serializeFilterValue(filters.totalAmountFrom)) || 0,
+            totalAmountTo:
+                Number(serializeFilterValue(filters.totalAmountTo)) || 0,
+            orderCountFrom:
+                Number(serializeFilterValue(filters.orderCountFrom)) || 0,
+            orderCountTo:
+                Number(serializeFilterValue(filters.orderCountTo)) || 0,
+        }
+        dispatch(updateFilter(filterValues))
         const queryParams: { [key: string]: string } = {}
-        Object.entries(filters).forEach(([key, value]) => {
-            if (value) {
-                queryParams[key] =
-                    typeof value === 'object' ? value.value : value.toString()
+        Object.entries(filterValues).forEach(([key, value]) => {
+            if (value !== undefined && value !== '' && value !== 0) {
+                queryParams[key] = String(value)
             }
         })
         setSearchParams(queryParams)

@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express'
 import { constants } from 'http2'
+import { basename } from 'path'
 import BadRequestError from '../errors/bad-request-error'
 
 export const uploadFile = async (
@@ -16,7 +17,7 @@ export const uploadFile = async (
             : `/${req.file?.filename}`
         return res.status(constants.HTTP_STATUS_CREATED).send({
             fileName,
-            originalName: req.file?.originalname,
+            originalName: basename(req.file.originalname.replace(/[\\/]/g, '/')),
         })
     } catch (error) {
         return next(error)

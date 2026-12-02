@@ -5,7 +5,8 @@ import 'dotenv/config'
 import express, { json, urlencoded } from 'express'
 import mongoose from 'mongoose'
 import path from 'path'
-import { DB_ADDRESS } from './config'
+import rateLimit from 'express-rate-limit'
+import { DB_ADDRESS, ORIGIN_ALLOW } from './config'
 import errorHandler from './middlewares/error-handler'
 import serveStatic from './middlewares/serverStatic'
 import routes from './routes'
@@ -13,16 +14,40 @@ import routes from './routes'
 const { PORT = 3000 } = process.env
 const app = express()
 
+app.set('trust proxy', 1)
+app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    return next()
+})
 app.use(cookieParser())
+app.use(
+    rateLimit({
+        windowMs: 60 * 1000,
+        limit: 1000,
+        standardHeaders: true,
+        legacyHeaders: false,
+    })
+)
 
-app.use(cors())
-// app.use(cors({ origin: ORIGIN_ALLOW, credentials: true }));
-// app.use(express.static(path.join(__dirname, 'public')));
+const allowedOrigins = new Set(
+    ORIGIN_ALLOW.split(',').map((origin) => origin.trim())
+)
+app.use(
+    cors({
+        origin: (origin, callback) => {
+            if (!origin || allowedOrigins.has(origin)) {
+                return callback(null, true)
+            }
+            return callback(new Error('Origin is not allowed'))
+        },
+        credentials: true,
+    })
+)
 
 app.use(serveStatic(path.join(__dirname, 'public')))
 
-app.use(urlencoded({ extended: true }))
-app.use(json())
+app.use(urlencoded({ extended: true, limit: '100kb' }))
+app.use(json({ limit: '100kb' }))
 
 app.options('*', cors())
 app.use(routes)

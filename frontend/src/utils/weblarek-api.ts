@@ -67,6 +67,16 @@ class Api {
 
     private refreshToken = () => {
         return this.request<UserResponseToken>('/auth/token', {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'X-CSRF-Token': getCookie('csrfToken') ?? '',
+            },
+        })
+    }
+
+    protected ensureCsrfToken = () => {
+        return this.request<ServerResponse<unknown>>('/auth/csrf', {
             method: 'GET',
             credentials: 'include',
         })
@@ -78,7 +88,7 @@ class Api {
     ) => {
         try {
             return await this.request<T>(endpoint, options)
-        } catch (error) {
+        } catch {
             const refreshData = await this.refreshToken()
             if (!refreshData.success) {
                 return Promise.reject(refreshData)
@@ -226,23 +236,27 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
         )
     }
 
-    loginUser = (data: UserLoginBodyDto) => {
+    loginUser = async (data: UserLoginBodyDto) => {
+        await this.ensureCsrfToken()
         return this.request<UserResponseToken>('/auth/login', {
             method: 'POST',
             body: JSON.stringify(data),
             headers: {
                 'Content-Type': 'application/json',
+                'X-CSRF-Token': getCookie('csrfToken') ?? '',
             },
             credentials: 'include',
         })
     }
 
-    registerUser = (data: UserRegisterBodyDto) => {
+    registerUser = async (data: UserRegisterBodyDto) => {
+        await this.ensureCsrfToken()
         return this.request<UserResponseToken>('/auth/register', {
             method: 'POST',
             body: JSON.stringify(data),
             headers: {
                 'Content-Type': 'application/json',
+                'X-CSRF-Token': getCookie('csrfToken') ?? '',
             },
             credentials: 'include',
         })
@@ -293,8 +307,11 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
 
     logoutUser = () => {
         return this.request<ServerResponse<unknown>>('/auth/logout', {
-            method: 'GET',
+            method: 'POST',
             credentials: 'include',
+            headers: {
+                'X-CSRF-Token': getCookie('csrfToken') ?? '',
+            },
         })
     }
 

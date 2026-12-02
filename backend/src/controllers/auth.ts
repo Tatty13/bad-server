@@ -3,12 +3,33 @@ import { NextFunction, Request, Response } from 'express'
 import { constants } from 'http2'
 import jwt, { JwtPayload } from 'jsonwebtoken'
 import { Error as MongooseError } from 'mongoose'
-import { REFRESH_TOKEN } from '../config'
+import { CSRF_TOKEN_COOKIE, REFRESH_TOKEN } from '../config'
 import BadRequestError from '../errors/bad-request-error'
 import ConflictError from '../errors/conflict-error'
 import NotFoundError from '../errors/not-found-error'
 import UnauthorizedError from '../errors/unauthorized-error'
 import User from '../models/user'
+import { createCsrfToken } from '../middlewares/csrf'
+
+const setAuthCookies = (res: Response, refreshToken: string) => {
+    res.cookie(
+        REFRESH_TOKEN.cookie.name,
+        refreshToken,
+        REFRESH_TOKEN.cookie.options
+    )
+    res.cookie(CSRF_TOKEN_COOKIE, createCsrfToken(), {
+        ...REFRESH_TOKEN.cookie.options,
+        httpOnly: false,
+    })
+}
+
+export const issueCsrfToken = (_req: Request, res: Response) => {
+    res.cookie(CSRF_TOKEN_COOKIE, createCsrfToken(), {
+        ...REFRESH_TOKEN.cookie.options,
+        httpOnly: false,
+    })
+    return res.json({ success: true })
+}
 
 // POST /auth/login
 const login = async (req: Request, res: Response, next: NextFunction) => {
@@ -17,11 +38,7 @@ const login = async (req: Request, res: Response, next: NextFunction) => {
         const user = await User.findUserByCredentials(email, password)
         const accessToken = user.generateAccessToken()
         const refreshToken = await user.generateRefreshToken()
-        res.cookie(
-            REFRESH_TOKEN.cookie.name,
-            refreshToken,
-            REFRESH_TOKEN.cookie.options
-        )
+        setAuthCookies(res, refreshToken)
         return res.json({
             success: true,
             user,
@@ -41,11 +58,7 @@ const register = async (req: Request, res: Response, next: NextFunction) => {
         const accessToken = newUser.generateAccessToken()
         const refreshToken = await newUser.generateRefreshToken()
 
-        res.cookie(
-            REFRESH_TOKEN.cookie.name,
-            refreshToken,
-            REFRESH_TOKEN.cookie.options
-        )
+        setAuthCookies(res, refreshToken)
         return res.status(constants.HTTP_STATUS_CREATED).json({
             success: true,
             user: newUser,
@@ -127,6 +140,10 @@ const logout = async (req: Request, res: Response, next: NextFunction) => {
             maxAge: -1,
         }
         res.cookie(REFRESH_TOKEN.cookie.name, '', expireCookieOptions)
+        res.cookie(CSRF_TOKEN_COOKIE, '', {
+            ...expireCookieOptions,
+            httpOnly: false,
+        })
         res.status(200).json({
             success: true,
         })
@@ -149,11 +166,7 @@ const refreshAccessToken = async (
         )
         const accessToken = await userWithRefreshTkn.generateAccessToken()
         const refreshToken = await userWithRefreshTkn.generateRefreshToken()
-        res.cookie(
-            REFRESH_TOKEN.cookie.name,
-            refreshToken,
-            REFRESH_TOKEN.cookie.options
-        )
+        setAuthCookies(res, refreshToken)
         return res.json({
             success: true,
             user: userWithRefreshTkn,
