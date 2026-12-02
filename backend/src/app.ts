@@ -42,7 +42,10 @@ app.use(
         limit: rateLimitLimit,
         keyGenerator: (req) =>
             `${ipKeyGenerator(req.ip ?? 'unknown')}:${req.path}`,
-        skip: () => process.env.RATE_LIMITED === 'false',
+        skip: (req) =>
+            process.env.RATE_LIMITED === 'false' ||
+            (req.method === 'GET' &&
+                ['/auth/csrf', '/auth/csrf-token'].includes(req.path)),
         standardHeaders: true,
         legacyHeaders: false,
     })
