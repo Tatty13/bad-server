@@ -1,5 +1,7 @@
 import BadRequestError from '../errors/bad-request-error'
 
+const MAX_PAGE_SIZE = 10
+
 export default function parsePagination(page: unknown, limit: unknown) {
     if (
         (typeof page !== 'string' && typeof page !== 'number') ||
@@ -14,11 +16,10 @@ export default function parsePagination(page: unknown, limit: unknown) {
         !Number.isSafeInteger(pageNumber) ||
         pageNumber < 1 ||
         !Number.isSafeInteger(limitNumber) ||
-        limitNumber < 1 ||
-        limitNumber > 100
+        limitNumber < 1
     ) {
         throw new BadRequestError('Некорректные параметры пагинации')
     }
 
-    return { page: pageNumber, limit: limitNumber }
+    return { page: pageNumber, limit: Math.min(limitNumber, MAX_PAGE_SIZE) }
 }

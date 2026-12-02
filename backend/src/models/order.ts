@@ -67,6 +67,7 @@ const orderSchema: Schema = new Schema(
         comment: {
             type: String,
             default: '',
+            set: (value: string) => validator.escape(value),
         },
     },
     { versionKey: false, timestamps: true }

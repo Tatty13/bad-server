@@ -8,7 +8,9 @@ process.env.AUTH_REFRESH_TOKEN_SECRET =
     'test-refresh-token-secret-32-characters-minimum'
 
 const csrf = require('../dist/middlewares/csrf')
+const { isValidImageSignature } = require('../dist/middlewares/file')
 const { resolveStaticFilePath } = require('../dist/middlewares/serverStatic')
+const Order = require('../dist/models/order').default
 const parsePagination = require('../dist/utils/pagination').default
 
 const { issueCsrfToken } = require('../dist/controllers/auth')
@@ -76,11 +78,30 @@ test('static file resolution confines requests to the public directory', () => {
     assert.equal(resolveStaticFilePath(baseDir, '/../../package.json'), null)
 })
 
-test('pagination rejects invalid and unbounded limits', () => {
-    assert.deepEqual(parsePagination('2', '100'), { page: 2, limit: 100 })
+test('pagination caps oversized limits and rejects invalid values', () => {
+    assert.deepEqual(parsePagination('2', '100'), { page: 2, limit: 10 })
+    assert.deepEqual(parsePagination('1', '1000'), { page: 1, limit: 10 })
     assert.throws(() => parsePagination('0', '10'), { statusCode: 400 })
-    assert.throws(() => parsePagination('1', '101'), { statusCode: 400 })
+    assert.throws(() => parsePagination('1', '0'), { statusCode: 400 })
     assert.throws(() => parsePagination({ $gt: 0 }, '10'), {
         statusCode: 400,
     })
+})
+
+test('image upload validates file signatures against the declared MIME type', () => {
+    const pngSignature = Buffer.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ])
+
+    assert.equal(isValidImageSignature('image/png', pngSignature), true)
+    assert.equal(isValidImageSignature('image/png', Buffer.alloc(512)), false)
+})
+
+test('order comments are escaped before persistence', () => {
+    const comment =
+        'Catch you <img src="https://placehold.co/1" onload="alert(1)">'
+    const order = new Order({ comment })
+
+    assert.notEqual(order.comment, comment)
+    assert.equal(order.comment.includes('<img'), false)
 })
